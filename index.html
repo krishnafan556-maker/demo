@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizMaster — Let’s Check How Much You’ve Gained!</title>
+    <!-- Embedded Full Modern CSS to guarantee 100% rendering without relying on external CDNs -->
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: rgba(30, 41, 59, 0.7);
+            --bg-card-hover: rgba(51, 65, 85, 0.8);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-primary: #6366f1;
+            --accent-hover: #4f46e5;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-rose: #f43f5e;
+            --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body.light-mode {
+            --bg-main: #f1f5f9;
+            --bg-card: rgba(255, 255, 255, 0.85);
+            --bg-card-hover: rgba(241, 245, 249, 0.9);
+            --border-color: rgba(0, 0, 0, 0.08);
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-family);
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.25);
+        }
+
+        /* Header */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            backdrop-filter: blur(12px);
+            padding: 1rem 1.5rem;
+        }
+
+        .header-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo-title {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 800;
+            font-size: 1.25rem;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+        .logo-badge {
+            background: linear-gradient(135deg, var(--accent-primary), #8b5cf6);
+            color: white;
+            padding: 0.35rem 0.65rem;
+            border-radius: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .nav-buttons {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.6rem 1.1rem;
+            border-radius: 0.65rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: white;
+        }
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: rgba(148, 163, 184, 0.15);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        .btn-secondary:hover {
+            background: rgba(148, 163, 184, 0.25);
+        }
+
+        .btn-emerald {
+            background: var(--accent-emerald);
+            color: white;
+        }
+        .btn-emerald:hover { opacity: 0.9; }
+
+        .btn-danger {
+            background: var(--accent-rose);
+            color: white;
+        }
+
+        /* Screen Sections Management */
+        main {
+            flex: 1;
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        .screen {
+            display: none; /* Controlled strictly by JavaScript */
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .screen.active {
+            display: block !important;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Controls / Selects */
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        select, input[type="text"], textarea {
+            background: var(--bg-main);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.5rem;
+            outline: none;
+            font-size: 0.875rem;
+        }
+
+        /* Categories Grid */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.25rem;
+            margin-top: 1.5rem;
+        }
+
+        .category-card {
+            padding: 1.5rem;
+            border-radius: 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .category-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        /* Quiz Active Layout */
+        .quiz-layout {
+            display: grid;
+            grid-template-columns: 1fr 280px;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 868px) {
+            .quiz-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Options List */
+        .options-grid {
+            display: grid;
+            gap: 0.75rem;
+            margin: 1.5rem 0;
+        }
+
+        .option-btn {
+            width: 100%;
+            text-align: left;
+            padding: 1rem 1.25rem;
+            border-radius: 0.75rem;
+            background: rgba(148, 163, 184, 0.08);
+            border: 2px solid var(--border-color);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .option-btn:hover {
+            border-color: var(--accent-primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .option-btn.selected {
+            border-color: var(--accent-primary);
+            background: rgba(99, 102, 241, 0.2);
+            font-weight: 700;
+        }
+
+        /* Side Palette Grid */
+        .palette-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .palette-btn {
+            aspect-ratio: 1;
+            border-radius: 0.5rem;
+            border: 1px solid var(--border-color);
+            background: rgba(148, 163, 184, 0.1);
+            color: var(--text-primary);
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .palette-btn.current { border: 2px solid var(--accent-primary); ring: 2px; }
+        .palette-btn.answered { background: var(--accent-emerald) !important; color: white; }
+        .palette-btn.skipped { background: var(--accent-amber) !important; color: white; }
+
+        /* Timer Bar */
+        .timer-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(148, 163, 184, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .timer-bar {
+            height: 100%;
+            background: var(--accent-primary);
+            width: 100%;
+            transition: width 1s linear, background-color 0.3s;
+        }
+
+        /* Badges & Stats */
+        .badge-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+        }
+
+        .badge-card {
+            padding: 1rem;
+            border-radius: 0.75rem;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            background: rgba(148, 163, 184, 0.05);
+        }
+
+        .badge-card.unlocked {
+            border-color: var(--accent-amber);
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        /* Toast notification */
+        #toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: var(--accent-primary);
+            color: white;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 100;
+        }
+
+        /* Refined student-friendly visual system */
+        :root {
+            --accent-primary: #7c3aed;
+            --accent-hover: #6d28d9;
+            --accent-emerald: #059669;
+            --accent-amber: #d97706;
+            --accent-rose: #e11d48;
+        }
+        body {
+            background-image: radial-gradient(ellipse at 12% 0%, rgba(124,58,237,.18), transparent 36%),
+                              radial-gradient(ellipse at 92% 12%, rgba(6,182,212,.12), transparent 30%);
+            background-attachment: fixed;
+        }
+        header {
+            background: rgba(15,23,42,.88);
+            border-bottom: 1px solid rgba(167,139,250,.25);
+            box-shadow: 0 8px 30px rgba(0,0,0,.16);
+        }
+        body.light-mode header { background: rgba(255,255,255,.9); }
+        .logo-badge { background: linear-gradient(135deg,#7c3aed,#06b6d4); box-shadow: 0 5px 18px rgba(124,58,237,.3); }
+        .glass-panel, .category-card { box-shadow: 0 12px 35px rgba(0,0,0,.13); }
+        .category-card { position: relative; overflow: hidden; }
+        .category-card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: linear-gradient(180deg,#8b5cf6,#06b6d4); }
+        .category-card:hover { border-color: rgba(167,139,250,.75); box-shadow: 0 18px 40px rgba(124,58,237,.18); }
+        .btn { box-shadow: 0 3px 10px rgba(0,0,0,.08); }
+        .btn-primary { background: linear-gradient(135deg,#7c3aed,#6366f1); }
+        .btn-primary:hover { background: linear-gradient(135deg,#6d28d9,#4f46e5); }
+        .btn-emerald { background: linear-gradient(135deg,#059669,#0d9488); }
+        .option-btn:focus-visible, .btn:focus-visible, .palette-btn:focus-visible { outline: 3px solid #22d3ee; outline-offset: 2px; }
+        .achievement-layout { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1rem; margin:0 auto 2rem; max-width:1000px; }
+        .chart-card { padding:1.25rem; min-width:0; }
+        .chart-heading { font-size:1rem; font-weight:800; margin-bottom:.3rem; }
+        .chart-subtitle { color:var(--text-secondary); font-size:.8rem; margin-bottom:1rem; }
+        .achievement-chart { display:block; width:100%; height:auto; overflow:visible; }
+        .chart-legend { display:flex; flex-wrap:wrap; gap:.8rem; margin-top:.75rem; color:var(--text-secondary); font-size:.78rem; }
+        .legend-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:.3rem; }
+        .results-encouragement { margin:0 auto 1rem; max-width:700px; color:var(--text-secondary); }
+        /* Bright, welcoming student dashboard */
+        .learning-hero {
+            position:relative; isolation:isolate; overflow:hidden;
+            padding:clamp(1.5rem,4vw,3rem) 1.25rem;
+            margin-bottom:1.5rem; text-align:center;
+            border:1px solid rgba(167,139,250,.35);
+            border-radius:1.5rem;
+            background:linear-gradient(120deg,rgba(124,58,237,.24),rgba(6,182,212,.15) 55%,rgba(16,185,129,.12));
+            box-shadow:0 18px 48px rgba(76,29,149,.16);
+        }
+        .learning-hero::before,.learning-hero::after { content:'';position:absolute;z-index:-1;border-radius:50%;filter:blur(1px); }
+        .learning-hero::before { width:190px;height:190px;top:-105px;left:-40px;background:rgba(6,182,212,.18); }
+        .learning-hero::after { width:220px;height:220px;bottom:-150px;right:-35px;background:rgba(168,85,247,.2); }
+        .hero-kicker { display:inline-flex;align-items:center;gap:.4rem;padding:.4rem .75rem;margin-bottom:1rem;border-radius:999px;background:rgba(6,182,212,.13);border:1px solid rgba(34,211,238,.28);color:#67e8f9;font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase; }
+        body.light-mode .hero-kicker { color:#0e7490;background:rgba(6,182,212,.1); }
+        .hero-title { max-width:850px;margin:0 auto .8rem;font-size:clamp(2rem,5vw,3.35rem);line-height:1.08;font-weight:900;letter-spacing:-.04em; }
+        .hero-title span { background:linear-gradient(90deg,#a78bfa,#22d3ee,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent; }
+        .hero-description { max-width:660px;margin:0 auto;color:var(--text-secondary);font-size:clamp(.95rem,2vw,1.08rem);line-height:1.65; }
+        .hero-pills { display:flex;justify-content:center;gap:.6rem;flex-wrap:wrap;margin-top:1.25rem; }
+        .hero-pill { padding:.45rem .75rem;border-radius:.75rem;background:rgba(148,163,184,.1);border:1px solid var(--border-color);font-size:.8rem;font-weight:650; }
+        .subject-section-heading { display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:1.75rem 0 .85rem; }
+        .subject-section-heading h2 { font-size:1.2rem;font-weight:850; }
+        .subject-section-heading p { color:var(--text-secondary);font-size:.85rem; }
+        #screen-results .result-hero { background:linear-gradient(135deg,rgba(124,58,237,.22),rgba(6,182,212,.12),rgba(16,185,129,.1));border-color:rgba(167,139,250,.32); }
+        #screen-results .result-hero h2 { font-size:clamp(1.8rem,4vw,2.35rem) !important; }
+        #screen-results .result-stat { border:1px solid var(--border-color);box-shadow:inset 0 1px rgba(255,255,255,.04); }
+        #screen-results .chart-card { border-color:rgba(167,139,250,.2);transition:transform .2s ease,border-color .2s ease; }
+        #screen-results .chart-card:hover { transform:translateY(-3px);border-color:rgba(34,211,238,.4); }
+        #screen-results .chart-heading { font-size:1.05rem; }
+        #screen-results .achievement-layout { margin-top:1.25rem; }
+        .results-section-title { margin:1rem auto .65rem;text-align:center;font-size:1.25rem;font-weight:850; }
+        @media (max-width:600px) {
+            main { padding:1rem; }
+            header { padding:.85rem 1rem; }
+            .header-container { align-items:flex-start; }
+            .nav-buttons { width:100%; }
+            .nav-buttons .btn { flex:1; font-size:.75rem; padding:.55rem .6rem; }
+            #screen-results .glass-panel { padding:1.1rem !important; }
+            #screen-results .glass-panel > div:first-of-type { grid-template-columns:1fr !important; }
+            .learning-hero { border-radius:1.1rem; }
+        }
+
+
+        /* Feature overview section inspired by the supplied reference */
+        .features-section { margin: 4.5rem 0 2rem; padding: 3.25rem clamp(1rem, 3vw, 2.5rem); border-radius: 1.5rem; background: var(--bg-card); border: 1px solid var(--border-color); }
+        .features-heading { text-align: center; max-width: 760px; margin: 0 auto 2.5rem; }
+        .features-kicker { display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .16em; color: var(--accent-primary); margin-bottom: .8rem; }
+        .features-heading h2 { font-size: clamp(1.8rem, 3.5vw, 2.7rem); line-height: 1.15; letter-spacing: -.04em; margin-bottom: .85rem; }
+        .features-heading h2 span { color: var(--accent-primary); }
+        .features-heading p { color: var(--text-secondary); line-height: 1.7; }
+        .features-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+        .feature-card { text-align: center; padding: 1.5rem 1rem; border: 1px solid var(--border-color); border-radius: 1rem; background: var(--bg-card-hover); transition: transform .2s ease, border-color .2s ease; }
+        .feature-card:hover { transform: translateY(-4px); border-color: var(--accent-primary); }
+        .feature-icon { display: inline-grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 1rem; margin-bottom: 1rem; color: var(--accent-primary); background: color-mix(in srgb, var(--accent-primary) 13%, transparent); font-size: 1.7rem; font-weight: 700; }
+        .feature-card h3 { font-size: .98rem; margin-bottom: .55rem; }
+        .feature-card p { color: var(--text-secondary); font-size: .85rem; line-height: 1.55; }
+        @media (max-width: 1000px) { .features-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (max-width: 700px) { .features-section { margin-top: 3rem; padding: 2rem 1rem; } .features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } .feature-card { padding: 1.2rem .75rem; } .feature-icon { width: 2.8rem; height: 2.8rem; } }
+        @media (max-width: 380px) { .features-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header>
+        <div class="header-container">
+            <div class="logo-title" onclick="app.showScreen('home')">
+                <span class="logo-badge">QM</span>
+                <span>QuizMaster System</span>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="app.showScreen('stats')">Stats & Badges</button>
+                <button class="btn btn-emerald" onclick="app.showScreen('category-creator')">+ New Subject</button>
+                <button class="btn btn-primary" onclick="app.showScreen('creator')">+ Add Question</button>
+                <button class="btn btn-secondary" onclick="app.toggleTheme()" id="themeBtn">☀️ Mode</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- 1. HOME SCREEN / SUBJECT SELECTION -->
+        <section id="screen-home" class="screen active">
+            <div class="learning-hero">
+                <div class="hero-kicker">✦ Learn · Practise · Grow</div>
+                <h1 class="hero-title">Let’s check how much <span>you’ve gained!</span></h1>
+                <p class="hero-description">Every question is a chance to discover what you know, build confidence, and see your progress. Pick a subject and give it your best!</p>
+                <div class="hero-pills">
+                    <span class="hero-pill">🧠 Challenge your mind</span>
+                    <span class="hero-pill">📈 Track your progress</span>
+                    <span class="hero-pill">🌟 Celebrate improvement</span>
+                </div>
+            </div>
+            <div class="subject-section-heading">
+                <div><h2>Choose your learning adventure</h2><p>Pick a subject to get started.</p></div>
+                <p>🎯 Your next achievement starts here</p>
+            </div>
+
+            <!-- Quiz Setup Bar -->
+            <div class="glass-panel" style="padding: 1.25rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+                <div class="control-group">
+                    <label>Difficulty:</label>
+                    <select id="difficultySelect" onchange="app.setDifficulty(this.value)">
+                        <option value="all">All Difficulties</option>
+                        <option value="Easy">Easy</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Hard">Hard</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Timer per Q:</label>
+                    <select id="timerSelect">
+                        <option value="10">10 Seconds</option>
+                        <option value="15">15 Seconds</option>
+                        <option value="20" selected>20 Seconds</option>
+                        <option value="30">30 Seconds</option>
+                        <option value="60">60 Seconds</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Questions:</label>
+                    <select id="countSelect">
+                        <option value="5">5 Questions</option>
+                        <option value="10" selected>10 Questions</option>
+                        <option value="15">15 Questions</option>
+                        <option value="20">20 Questions</option>
+                        <option value="50">50 Questions</option>
+                        <option value="all">All Available Questions</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Categories Grid -->
+            <div id="categoryGrid" class="grid-2">
+                <!-- Dynamically populated via JS -->
+            </div>
+
+            <!-- Why choose this quiz system -->
+            <section class="features-section" aria-labelledby="features-title">
+                <div class="features-heading">
+                    <span class="features-kicker">BUILT FOR BETTER LEARNING</span>
+                    <h2 id="features-title">Why choose <span>QuizMaster</span>?</h2>
+                    <p>Everything you need to practise smarter, understand mistakes, and track your progress.</p>
+                </div>
+                <div class="features-grid">
+                    <article class="feature-card"><span class="feature-icon">✓</span><h3>Instant scoring</h3><p>See your score as soon as you finish a quiz.</p></article>
+                    <article class="feature-card"><span class="feature-icon">▥</span><h3>Progress insights</h3><p>Review accuracy, completed quizzes, and performance trends.</p></article>
+                    <article class="feature-card"><span class="feature-icon">◷</span><h3>Flexible timers</h3><p>Choose a time limit that matches your practice style.</p></article>
+                    <article class="feature-card"><span class="feature-icon">◎</span><h3>Multiple subjects</h3><p>Practise across available topics and categories.</p></article>
+                    <article class="feature-card"><span class="feature-icon">✉</span><h3>Answer explanations</h3><p>Understand why an answer is right and learn from mistakes.</p></article>
+                    <article class="feature-card"><span class="feature-icon">▣</span><h3>Custom questions</h3><p>Create your own questions to revise what matters to you.</p></article>
+                    <article class="feature-card"><span class="feature-icon">☷</span><h3>Difficulty levels</h3><p>Choose easy, medium, or hard questions to suit your level.</p></article>
+                    <article class="feature-card"><span class="feature-icon">◇</span><h3>Achievements</h3><p>Unlock milestones as you build a consistent practice habit.</p></article>
+                    <article class="feature-card"><span class="feature-icon">▤</span><h3>Question review</h3><p>Compare your answers with the correct answers after a quiz.</p></article>
+                    <article class="feature-card"><span class="feature-icon">☼</span><h3>Dark and light themes</h3><p>Switch the appearance to a mode that feels comfortable.</p></article>
+                    <article class="feature-card"><span class="feature-icon">◉</span><h3>Mobile friendly</h3><p>Use a responsive layout on phones, tablets, and desktops.</p></article>
+                    <article class="feature-card"><span class="feature-icon">⚙</span><h3>Personal practice</h3><p>Adjust quiz length and settings before you begin.</p></article>
+                </div>
+            </section>
+        </section>
+
+        <!-- 2. ACTIVE QUIZ SCREEN -->
+        <section id="screen-quiz" class="screen">
+            <div class="quiz-layout">
+                <!-- Left Main Question Block -->
+                <div class="glass-panel" style="padding: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <span id="quizSubjectTag" style="font-size: 0.8rem; font-weight: 700; color: var(--accent-primary); text-transform: uppercase;">Subject</span>
+                        <span id="quizDifficultyTag" style="font-size: 0.8rem; padding: 0.2rem 0.5rem; border-radius: 0.25rem; background: rgba(148,163,184,0.2);">Medium</span>
+                    </div>
+
+                    <!-- Timer Visual Bar -->
+                    <div class="timer-container">
+                        <div id="timerBar" class="timer-bar"></div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
+                        <span>Question <strong id="qCurrentNum" style="color: var(--text-primary);">1</strong> of <span id="qTotalNum">10</span></span>
+                        <span>Time Left: <strong id="timerText" style="color: var(--accent-amber);">20s</strong></span>
+                    </div>
+
+                    <!-- Question Text -->
+                    <h2 id="questionText" style="font-size: 1.2rem; font-weight: 700; margin-bottom: 1.5rem; line-height: 1.4;">Question string here?</h2>
+
+                    <!-- Options -->
+                    <div id="optionsContainer" class="options-grid">
+                        <!-- Dynamically populated options -->
+                    </div>
+
+                    <!-- Question Action Controls -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem;">
+                        <button class="btn btn-secondary" onclick="app.prevQuestion()" id="prevBtn">Previous</button>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button class="btn btn-secondary" onclick="app.skipQuestion()">Skip</button>
+                            <button class="btn btn-primary" onclick="app.nextQuestion()" id="nextBtn">Next</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Side Palette -->
+                <div class="glass-panel" style="padding: 1.25rem;">
+                    <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.75rem;">Question Palette</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1rem;">Click number to jump directly:</p>
+                    
+                    <div id="paletteGrid" class="palette-grid">
+                        <!-- Palette Badges Generated via JS -->
+                    </div>
+
+                    <div style="margin-top: 1.5rem; border-top: 1px solid var(--border-color); padding-top: 1rem; font-size: 0.8rem; space-y: 0.5rem;">
+                        <div style="display: flex; justify-content: space-between;"><span>Attempted:</span> <strong id="statAttemptedCount" style="color: var(--accent-emerald);">0</strong></div>
+                        <div style="display: flex; justify-content: space-between;"><span>Skipped:</span> <strong id="statSkippedCount" style="color: var(--accent-amber);">0</strong></div>
+                        <div style="display: flex; justify-content: space-between;"><span>Remaining:</span> <strong id="statRemainingCount">10</strong></div>
+                    </div>
+
+                    <button class="btn btn-emerald" style="width: 100%; margin-top: 1.25rem;" onclick="app.finishQuiz()">Submit & Finish</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. SCORE & RESULTS SCREEN -->
+        <section id="screen-results" class="screen">
+            <div class="glass-panel result-hero" style="padding: 2rem; text-align: center; max-width: 800px; margin: 0 auto; margin-bottom: 2rem;">
+                <div class="hero-kicker">✦ Your learning snapshot</div>
+                <h2 style="font-size: 1.75rem; font-weight: 800; margin-bottom: 1rem;">Quiz complete — look how far you’ve come!</h2>
+                <p style="color:var(--text-secondary);max-width:560px;margin:0 auto;line-height:1.6;">Your result is more than a score. Review your answers, celebrate what you know, and use the charts to spot your next step.</p>
+                
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.5rem 0;">
+                    <div class="result-stat" style="padding: 1rem; background: rgba(124, 58, 237, 0.12); border-radius: 0.75rem;">
+                        <span style="font-size: 0.75rem; color: var(--text-secondary); display: block;">YOUR SCORE</span>
+                        <strong id="resPercentage" style="font-size: 1.75rem; color: var(--accent-primary);">0%</strong>
+                    </div>
+                    <div class="result-stat" style="padding: 1rem; background: rgba(16, 185, 129, 0.1); border-radius: 0.75rem;">
+                        <span style="font-size: 0.75rem; color: var(--text-secondary); display: block;">ANSWERS RIGHT</span>
+                        <strong id="resCorrect" style="font-size: 1.75rem; color: var(--accent-emerald);">0/0</strong>
+                    </div>
+                    <div class="result-stat" style="padding: 1rem; background: rgba(245, 158, 11, 0.1); border-radius: 0.75rem;">
+                        <span style="font-size: 0.75rem; color: var(--text-secondary); display: block;">TIME TAKEN</span>
+                        <strong id="resTime" style="font-size: 1.75rem; color: var(--accent-amber);">0s</strong>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: center; gap: 1rem;">
+                    <button class="btn btn-primary" onclick="app.retakeQuiz()">Retake Quiz</button>
+                    <button class="btn btn-secondary" onclick="app.showScreen('home')">Home Subjects</button>
+                </div>
+            </div>
+
+            <p id="resultsEncouragement" class="results-encouragement" style="text-align:center;">Every quiz is a chance to learn and improve.</p>
+
+            <!-- Achievement graphs -->
+            <h3 class="results-section-title">📊 Your achievement dashboard</h3>
+            <p class="chart-subtitle" style="text-align:center;margin-bottom:1rem;">See your answers at a glance and compare your scores as you complete more quizzes.</p>
+            <div class="achievement-layout" aria-label="Quiz achievement graphs">
+                <div class="glass-panel chart-card">
+                    <h3 class="chart-heading">This Quiz at a Glance</h3>
+                    <p class="chart-subtitle">See how your answers were distributed.</p>
+                    <div id="answerBreakdownChart" aria-label="Bar chart of correct, incorrect and skipped answers"></div>
+                    <div class="chart-legend">
+                        <span><i class="legend-dot" style="background:#10b981"></i>Correct</span>
+                        <span><i class="legend-dot" style="background:#f43f5e"></i>Incorrect</span>
+                        <span><i class="legend-dot" style="background:#f59e0b"></i>Skipped</span>
+                    </div>
+                </div>
+                <div class="glass-panel chart-card">
+                    <h3 class="chart-heading">Your Learning Progress</h3>
+                    <p class="chart-subtitle">Score percentage across your recent quizzes.</p>
+                    <div id="progressTrendChart" aria-label="Line chart of recent quiz scores"></div>
+                    <p id="progressTrendNote" style="font-size:.75rem;color:var(--text-secondary);margin-top:.5rem;">Your quiz history is saved on this device.</p>
+                </div>
+            </div>
+
+            <!-- Review Answers Section -->
+            <div style="max-width: 800px; margin: 0 auto;">
+                <h3 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 1rem;">Detailed Question Review</h3>
+                <div id="reviewContainer" style="display: grid; gap: 1rem;">
+                    <!-- Dynamic Answer Reviews -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. STATS & BADGES SCREEN -->
+        <section id="screen-stats" class="screen">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2 style="font-size: 1.5rem; font-weight: 800;">Performance & Achievements</h2>
+                <button class="btn btn-secondary" onclick="app.showScreen('home')">Back Home</button>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+                <div class="glass-panel" style="padding: 1.25rem; text-align: center;">
+                    <span style="font-size: 0.8rem; color: var(--text-secondary);">Total Quizzes Taken</span>
+                    <h3 id="statTotalQuizzes" style="font-size: 1.75rem; color: var(--accent-primary); margin-top: 0.25rem;">0</h3>
+                </div>
+                <div class="glass-panel" style="padding: 1.25rem; text-align: center;">
+                    <span style="font-size: 0.8rem; color: var(--text-secondary);">Average Accuracy</span>
+                    <h3 id="statAvgAccuracy" style="font-size: 1.75rem; color: var(--accent-emerald); margin-top: 0.25rem;">0%</h3>
+                </div>
+            </div>
+
+            <div class="glass-panel" style="padding: 1.5rem; margin-bottom: 2rem;">
+                <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem;">Unlocked Badges</h3>
+                <div id="achievementsGallery" class="badge-grid">
+                    <!-- Badges injected via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. CREATE CUSTOM CATEGORY -->
+        <section id="screen-category-creator" class="screen" style="margin: 0 auto;">
+            <div class="glass-panel" style="padding: 2rem; max-width: 600px; margin: 0 auto;">
+                <h2 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 0.5rem;">Create Custom Subject</h2>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.5rem;">Add a new category to organize custom questions.</p>
+
+                <form onsubmit="app.saveCustomCategory(event)">
+                    <div style="margin-bottom: 1.25rem;">
+                        <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem;">Category Name</label>
+                        <input type="text" id="newCatTitle" required placeholder="e.g. Artificial Intelligence, Web Dev" style="width: 100%;">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+                        <button type="button" class="btn btn-secondary" onclick="app.showScreen('home')">Cancel</button>
+                        <button type="submit" class="btn btn-emerald">Create Category</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- 6. ADD CUSTOM QUESTION -->
+        <section id="screen-creator" class="screen">
+            <div class="glass-panel" style="padding: 2rem; max-width: 700px; margin: 0 auto;">
+                <h2 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 1.5rem;">Add Custom Question</h2>
+                <form onsubmit="app.saveCustomQuestion(event)">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; margin-bottom: 0.3rem;">Subject Category</label>
+                            <select id="cCategory" style="width: 100%;"></select>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; margin-bottom: 0.3rem;">Difficulty</label>
+                            <select id="cDifficulty" style="width: 100%;">
+                                <option value="Easy">Easy</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Hard">Hard</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; font-size: 0.8rem; margin-bottom: 0.3rem;">Question Text</label>
+                        <input type="text" id="cQuestion" required placeholder="Enter the question prompt" style="width: 100%;">
+                    </div>
+
+                    <div style="display: grid; gap: 0.75rem; margin-bottom: 1rem;">
+                        <label style="font-size: 0.8rem;">Options (Select radio for correct answer):</label>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <input type="radio" name="correctOpt" value="0" checked>
+                            <input type="text" id="opt0" required placeholder="Option 1" style="flex: 1;">
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <input type="radio" name="correctOpt" value="1">
+                            <input type="text" id="opt1" required placeholder="Option 2" style="flex: 1;">
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <input type="radio" name="correctOpt" value="2">
+                            <input type="text" id="opt2" required placeholder="Option 3" style="flex: 1;">
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <input type="radio" name="correctOpt" value="3">
+                            <input type="text" id="opt3" required placeholder="Option 4" style="flex: 1;">
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 1.5rem;">
+                        <label style="display: block; font-size: 0.8rem; margin-bottom: 0.3rem;">Explanation</label>
+                        <input type="text" id="cExplanation" placeholder="Brief explanation for the answer" style="width: 100%;">
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+                        <button type="button" class="btn btn-secondary" onclick="app.showScreen('home')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Question</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast">Message notification</div>
+
+    <script src="questions.js"></script>
+    <script>
+        // Quiz dataset: original Cybersecurity and Technology questions plus 50 each for Science, Maths, Social Science, and English
+        const defaultQuestions = []; // Questions are loaded from the SQLite-backed API.
+
+        // Escape text before putting it into innerHTML (questions/subjects can contain < > & ")
+        const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+        class QuizApp {
+            constructor() {
+                this.questions = [];
+                this.customCategories = [];
+                this.history = [];
+                this.clientId = localStorage.getItem('qm_client_id');
+                if (!this.clientId) {
+                    this.clientId = (crypto.randomUUID ? crypto.randomUUID() : ('qm_' + Date.now() + '_' + Math.random().toString(36).slice(2)));
+                    localStorage.setItem('qm_client_id', this.clientId);
+                }
+                this.filteredQuestions = [];
+                this.currentIndex = 0;
+                this.userAnswers = [];
+                this.skippedStatus = [];
+                this.selectedDifficulty = 'all';
+                this.selectedCategory = null;
+                
+                // Timer
+                this.timerInterval = null;
+                this.secondsPerQ = 20;
+                this.timeRemaining = 0;
+                this.totalTimeTaken = 0;
+
+                this.init();
+            }
+
+            async init() {
+                try {
+                    this.local = !(await this.serverAvailable());
+                    if (!this.local) await this.migrateLocalData();
+                    await this.loadQuestions();
+                    this.renderCategories();
+                    this.renderStats();
+                    this.updateCreatorDropdowns();
+                    if (this.local) this.showToast('Offline mode: your questions and scores are saved in this browser.');
+                } catch (error) {
+                    console.error(error);
+                    this.showToast('Something went wrong while loading the quiz.');
+                }
+            }
+
+            // Is the Node/SQLite server reachable? If not, the app runs fully in the browser.
+            async serverAvailable() {
+                if (location.protocol === 'file:') return false;
+                try {
+                    const ctl = new AbortController();
+                    const t = setTimeout(() => ctl.abort(), 2000);
+                    const r = await fetch('/api/health', { signal: ctl.signal });
+                    clearTimeout(t);
+                    return r.ok && (await r.json()).ok === true;
+                } catch (e) { return false; }
+            }
+
+            lsGet(key) { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; } }
+            lsSet(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+            async migrateLocalData() {
+                if (localStorage.getItem('qm_server_migrated') === 'yes') return;
+                const categories = JSON.parse(localStorage.getItem('qm_custom_cats') || '[]');
+                const questions = JSON.parse(localStorage.getItem('qm_custom_q') || '[]');
+                const history = JSON.parse(localStorage.getItem('qm_history') || '[]');
+                const response = await fetch('/api/migrate', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ clientId: this.clientId, categories, questions, history })
+                });
+                if (!response.ok) throw new Error('Migration failed');
+                localStorage.setItem('qm_server_migrated', 'yes');
+            }
+
+            // View Management - Crucial to make sure ONLY ONE screen displays
+            showScreen(screenId) {
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                const target = document.getElementById(`screen-${screenId}`);
+                if (target) {
+                    target.classList.add('active');
+                }
+
+                if (screenId === 'home') {
+                    this.stopTimer();
+                    this.renderCategories();
+                } else if (screenId === 'stats') {
+                    this.renderStats();
+                }
+            }
+
+            toggleTheme() {
+                document.body.classList.toggle('light-mode');
+                const isLight = document.body.classList.contains('light-mode');
+                document.getElementById('themeBtn').textContent = isLight ? '🌙 Mode' : '☀️ Mode';
+            }
+
+            async saveCustomCategory(e) {
+                e.preventDefault();
+                const title = document.getElementById('newCatTitle').value.trim();
+                if (!title) return;
+                if (this.local) {
+                    const defaults = ['Cybersecurity', 'Technology & Programming', 'Science', 'Maths', 'Social Science', 'English'];
+                    const cats = this.lsGet('qm_custom_cats');
+                    if ([...defaults, ...cats].some(c => c.toLowerCase() === title.toLowerCase())) { this.showToast('That subject already exists.'); return; }
+                    cats.push(title.slice(0, 60)); this.lsSet('qm_custom_cats', cats);
+                    document.getElementById('newCatTitle').value = '';
+                    await this.loadQuestions(); this.updateCreatorDropdowns(); this.renderCategories();
+                    this.showToast(`Subject "${title}" created and saved!`); this.showScreen('home');
+                    return;
+                }
+                try {
+                    const response = await fetch('/api/subjects', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ clientId: this.clientId, name: title })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'Could not create subject');
+                    document.getElementById('newCatTitle').value = '';
+                    await this.loadQuestions();
+                    this.updateCreatorDropdowns();
+                    this.renderCategories();
+                    this.showToast(`Subject "${title}" created and saved!`);
+                    this.showScreen('home');
+                } catch (error) { this.showToast(error.message); }
+            }
+
+            async loadQuestions() {
+                if (this.local) {
+                    this.questions = [...(window.QM_SEED || []), ...this.lsGet('qm_custom_q')];
+                    this.customCategories = this.lsGet('qm_custom_cats');
+                    this.history = this.lsGet('qm_history');
+                    return;
+                }
+                const response = await fetch(`/api/bootstrap?clientId=${encodeURIComponent(this.clientId)}`);
+                if (!response.ok) throw new Error('Could not load quiz data');
+                const data = await response.json();
+                this.questions = data.questions || [];
+                this.customCategories = (data.subjects || []).filter(name => !['Cybersecurity', 'Technology & Programming', 'Science', 'Maths', 'Social Science', 'English'].includes(name));
+                this.history = data.history || [];
+            }
+
+            setDifficulty(diff) {
+                this.selectedDifficulty = diff;
+                this.renderCategories();
+            }
+
+            getCategories() {
+                const defaults = ['Cybersecurity', 'Technology & Programming', 'Science', 'Maths', 'Social Science', 'English'];
+                const cats = {};
+                [...defaults, ...this.customCategories].forEach(c => { cats[c] = 0; });
+
+                this.questions.forEach(q => {
+                    if (this.selectedDifficulty !== 'all' && q.difficulty !== this.selectedDifficulty) return;
+                    cats[q.category] = (cats[q.category] || 0) + 1;
+                });
+                return cats;
+            }
+
+            renderCategories() {
+                const grid = document.getElementById('categoryGrid');
+                grid.innerHTML = '';
+                const cats = this.getCategories();
+
+                Object.entries(cats).forEach(([name, count]) => {
+                    const card = document.createElement('div');
+                    card.className = 'category-card';
+                    card.onclick = () => this.startQuiz(name);
+                    card.innerHTML = `
+                        <div>
+                            <span style="font-size: 0.75rem; font-weight: 700; color: var(--accent-primary); text-transform: uppercase;">Subject</span>
+                            <h3 style="font-size: 1.15rem; font-weight: 700; margin-top: 0.25rem;">${esc(name)}</h3>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">${count} Questions Available</p>
+                        </div>
+                        <button class="btn btn-primary" style="margin-top: 1rem; width: 100%;">Start Assessment</button>
+                    `;
+                    grid.appendChild(card);
+                });
+            }
+
+            startQuiz(categoryName) {
+                this.selectedCategory = categoryName;
+                let pool = this.questions.filter(q => q.category === categoryName);
+
+                if (this.selectedDifficulty !== 'all') {
+                    pool = pool.filter(q => q.difficulty === this.selectedDifficulty);
+                }
+
+                if (pool.length === 0) {
+                    this.showToast('No questions found for this difficulty setting!');
+                    return;
+                }
+
+                const countVal = document.getElementById('countSelect').value;
+                const limit = countVal === 'all' ? pool.length : parseInt(countVal);
+                
+                // Shuffle pool
+                this.filteredQuestions = pool.sort(() => 0.5 - Math.random()).slice(0, limit);
+                this.currentIndex = 0;
+                this.userAnswers = new Array(this.filteredQuestions.length).fill(null);
+                this.skippedStatus = new Array(this.filteredQuestions.length).fill(false);
+                this.totalTimeTaken = 0;
+                this.secondsPerQ = parseInt(document.getElementById('timerSelect').value);
+
+                document.getElementById('quizSubjectTag').textContent = categoryName;
+                document.getElementById('qTotalNum').textContent = this.filteredQuestions.length;
+
+                this.showScreen('quiz');
+                this.renderQuestion();
+            }
+
+            renderQuestion() {
+                this.stopTimer();
+                const q = this.filteredQuestions[this.currentIndex];
+
+                document.getElementById('qCurrentNum').textContent = this.currentIndex + 1;
+                document.getElementById('quizDifficultyTag').textContent = q.difficulty;
+                document.getElementById('questionText').textContent = q.question;
+
+                // Render Options
+                const optContainer = document.getElementById('optionsContainer');
+                optContainer.innerHTML = '';
+                q.options.forEach((optText, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = `option-btn ${this.userAnswers[this.currentIndex] === idx ? 'selected' : ''}`;
+                    btn.onclick = () => this.selectOption(idx);
+                    btn.innerHTML = `<span>${esc(optText)}</span> <strong style="font-size:0.8rem;">#${idx+1}</strong>`;
+                    optContainer.appendChild(btn);
+                });
+
+                // Controls
+                document.getElementById('prevBtn').style.visibility = this.currentIndex === 0 ? 'hidden' : 'visible';
+
+                this.renderSidePalette();
+                this.startTimer();
+            }
+
+            selectOption(optIdx) {
+                this.userAnswers[this.currentIndex] = optIdx;
+                this.skippedStatus[this.currentIndex] = false;
+                document.querySelectorAll('#optionsContainer .option-btn').forEach((b, i) => b.classList.toggle('selected', i === optIdx));
+                this.renderSidePalette();
+            }
+
+            skipQuestion() {
+                this.skippedStatus[this.currentIndex] = true;
+                this.nextQuestion();
+            }
+
+            nextQuestion() {
+                if (this.currentIndex < this.filteredQuestions.length - 1) {
+                    this.currentIndex++;
+                    this.renderQuestion();
+                } else {
+                    this.finishQuiz();
+                }
+            }
+
+            prevQuestion() {
+                if (this.currentIndex > 0) {
+                    this.currentIndex--;
+                    this.renderQuestion();
+                }
+            }
+
+            jumpToQuestion(idx) {
+                this.currentIndex = idx;
+                this.renderQuestion();
+            }
+
+            renderSidePalette() {
+                const grid = document.getElementById('paletteGrid');
+                grid.innerHTML = '';
+
+                let attempted = 0, skipped = 0;
+
+                this.filteredQuestions.forEach((_, idx) => {
+                    const btn = document.createElement('button');
+                    let statusClass = '';
+
+                    if (this.userAnswers[idx] !== null) {
+                        statusClass = 'answered';
+                        attempted++;
+                    } else if (this.skippedStatus[idx]) {
+                        statusClass = 'skipped';
+                        skipped++;
+                    }
+
+                    if (idx === this.currentIndex) {
+                        statusClass += ' current';
+                    }
+
+                    btn.className = `palette-btn ${statusClass}`;
+                    btn.textContent = idx + 1;
+                    btn.onclick = () => this.jumpToQuestion(idx);
+                    grid.appendChild(btn);
+                });
+
+                document.getElementById('statAttemptedCount').textContent = attempted;
+                document.getElementById('statSkippedCount').textContent = skipped;
+                document.getElementById('statRemainingCount').textContent = this.filteredQuestions.length - attempted;
+            }
+
+            startTimer() {
+                this.timeRemaining = this.secondsPerQ;
+                const bar = document.getElementById('timerBar');
+                const text = document.getElementById('timerText');
+
+                bar.style.width = '100%';
+                text.textContent = `${this.timeRemaining}s`;
+
+                this.timerInterval = setInterval(() => {
+                    this.timeRemaining--;
+                    this.totalTimeTaken++;
+                    text.textContent = `${this.timeRemaining}s`;
+
+                    const pct = (this.timeRemaining / this.secondsPerQ) * 100;
+                    bar.style.width = `${pct}%`;
+
+                    if (this.timeRemaining <= 0) {
+                        this.stopTimer();
+                        this.showToast('Time expired for this question!');
+                        if (this.userAnswers[this.currentIndex] === null) this.skippedStatus[this.currentIndex] = true;
+                        this.nextQuestion();
+                    }
+                }, 1000);
+            }
+
+            stopTimer() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+            }
+
+            async finishQuiz() {
+                this.stopTimer();
+                let correctCount = 0;
+
+                this.filteredQuestions.forEach((q, idx) => {
+                    if (this.userAnswers[idx] === q.correct) correctCount++;
+                });
+
+                const pct = Math.round((correctCount / this.filteredQuestions.length) * 100);
+
+                // Save quiz history in the SQLite database.
+                let history = this.history || [];
+                if (this.local) {
+                    history = this.lsGet('qm_history');
+                    history.unshift({ category: this.selectedCategory, score: correctCount, total: this.filteredQuestions.length,
+                        pct, time: this.totalTimeTaken, date: new Date().toISOString().slice(0, 10) });
+                    history = history.slice(0, 100);
+                    this.lsSet('qm_history', history);
+                    this.history = history;
+                } else try {
+                    const response = await fetch('/api/results', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ clientId: this.clientId, result: {
+                            category: this.selectedCategory, score: correctCount,
+                            total: this.filteredQuestions.length, time: this.totalTimeTaken
+                        } })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'Could not save result');
+                    this.history = data.history || [];
+                    history = this.history;
+                } catch (error) {
+                    this.showToast('Result could not be saved to the server.');
+                    console.error(error);
+                }
+
+                document.getElementById('resPercentage').textContent = `${pct}%`;
+                document.getElementById('resCorrect').textContent = `${correctCount}/${this.filteredQuestions.length}`;
+                document.getElementById('resTime').textContent = `${this.totalTimeTaken}s`;
+                this.renderPerformanceCharts(history, correctCount);
+                const encouragement = pct >= 90 ? 'Outstanding work! Keep challenging yourself.' : pct >= 70 ? 'Great progress! Review a few answers and keep going.' : pct >= 40 ? 'You are building your skills. Review the explanations and try again.' : 'Every attempt helps you learn. Review the answers and give it another try.';
+                document.getElementById('resultsEncouragement').textContent = encouragement;
+
+                // Render Review
+                const rev = document.getElementById('reviewContainer');
+                rev.innerHTML = '';
+                this.filteredQuestions.forEach((q, idx) => {
+                    const uAns = this.userAnswers[idx];
+                    const isCorrect = uAns === q.correct;
+                    const card = document.createElement('div');
+                    card.className = 'glass-panel';
+                    card.style.padding = '1rem';
+                    card.style.borderLeft = `4px solid ${isCorrect ? 'var(--accent-emerald)' : 'var(--accent-rose)'}`;
+                    card.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; gap:0.75rem; align-items:center;">
+                            <strong>Q${idx+1}: ${esc(q.question)}</strong>
+                            <span style="font-size:0.75rem; font-weight:700; color:${isCorrect ? 'var(--accent-emerald)' : 'var(--accent-rose)'}">
+                                ${isCorrect ? 'CORRECT' : 'INCORRECT'}
+                            </span>
+                        </div>
+                        <div style="font-size:0.85rem; margin-top:0.5rem; color:var(--text-secondary);">
+                            Your Answer: <strong style="color:var(--text-primary);">${uAns !== null ? esc(q.options[uAns]) : 'None'}</strong> | 
+                            Correct: <strong style="color:var(--accent-emerald);">${esc(q.options[q.correct])}</strong>
+                        </div>
+                        ${q.explanation ? `<p style="font-size:0.8rem; margin-top:0.3rem; font-style:italic;">${esc(q.explanation)}</p>` : ''}
+                    `;
+                    rev.appendChild(card);
+                });
+
+                this.showScreen('results');
+            }
+
+            renderPerformanceCharts(history, correctCount) {
+                const total = this.filteredQuestions.length || 1;
+                const skipped = this.userAnswers.filter(a => a === null).length;
+                const incorrect = Math.max(0, total - correctCount - skipped);
+                const values = [
+                    { label: 'Correct', value: correctCount, color: '#10b981' },
+                    { label: 'Incorrect', value: incorrect, color: '#f43f5e' },
+                    { label: 'Skipped', value: skipped, color: '#f59e0b' }
+                ];
+                const maxVal = Math.max(1, ...values.map(v => v.value));
+                const barW = 94, gap = 44, baseY = 174, chartH = 125, startX = 48;
+                let bars = `<svg class="achievement-chart" viewBox="0 0 440 220" role="img" aria-label="Correct ${correctCount}, incorrect ${incorrect}, skipped ${skipped}">`;
+                [0, .25, .5, .75, 1].forEach(fr => {
+                    const y = baseY - chartH * fr;
+                    bars += `<line x1="25" y1="${y}" x2="420" y2="${y}" stroke="currentColor" opacity=".10" stroke-dasharray="3 4"/>`;
+                });
+                values.forEach((v, i) => {
+                    const h = v.value / maxVal * chartH;
+                    const x = startX + i * (barW + gap);
+                    const y = baseY - h;
+                    bars += `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(2,h)}" rx="9" fill="${v.color}" opacity=".92"/>`;
+                    bars += `<text x="${x + barW/2}" y="${Math.max(18,y-9)}" text-anchor="middle" fill="currentColor" font-size="14" font-weight="800">${v.value}</text>`;
+                    bars += `<text x="${x + barW/2}" y="${baseY+24}" text-anchor="middle" fill="currentColor" font-size="12">${v.label}</text>`;
+                });
+                bars += `<text x="20" y="14" fill="currentColor" opacity=".65" font-size="10">Answers</text></svg>`;
+                document.getElementById('answerBreakdownChart').innerHTML = bars;
+
+                const recent = history.slice(0, 6).reverse();
+                const w = 440, h = 220, left = 38, right = 18, top = 24, bottom = 42;
+                const plotW = w-left-right, plotH = h-top-bottom;
+                let line = `<svg class="achievement-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Recent quiz score trend">`;
+                [0,25,50,75,100].forEach(p => {
+                    const y = top + plotH - (p/100)*plotH;
+                    line += `<line x1="${left}" y1="${y}" x2="${w-right}" y2="${y}" stroke="currentColor" opacity=".12" stroke-dasharray="3 4"/>`;
+                    line += `<text x="${left-8}" y="${y+4}" text-anchor="end" fill="currentColor" opacity=".65" font-size="10">${p}%</text>`;
+                });
+                if (recent.length === 1) {
+                    const y = top + plotH - (recent[0].pct/100)*plotH;
+                    line += `<line x1="${left}" y1="${y}" x2="${w-right}" y2="${y}" stroke="#8b5cf6" stroke-width="3" stroke-dasharray="5 5" opacity=".65"/>`;
+                    line += `<circle cx="${left+plotW/2}" cy="${y}" r="6" fill="#8b5cf6"/>`;
+                    line += `<text x="${left+plotW/2}" y="${y-12}" text-anchor="middle" fill="currentColor" font-size="12" font-weight="800">${recent[0].pct}%</text>`;
+                } else if (recent.length > 1) {
+                    const pts = recent.map((item,i) => ({x:left + (i/(recent.length-1))*plotW, y:top + plotH - (item.pct/100)*plotH, item}));
+                    const pointString = pts.map(p => `${p.x},${p.y}`).join(' ');
+                    const area = `${left},${top+plotH} ${pointString} ${left+plotW},${top+plotH}`;
+                    line += `<polygon points="${area}" fill="#8b5cf6" opacity=".12"/>`;
+                    line += `<polyline points="${pointString}" fill="none" stroke="#8b5cf6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+                    pts.forEach((p,i) => {
+                        line += `<circle cx="${p.x}" cy="${p.y}" r="5" fill="#06b6d4" stroke="#fff" stroke-width="1.5"/>`;
+                        line += `<text x="${p.x}" y="${Math.max(14,p.y-11)}" text-anchor="middle" fill="currentColor" font-size="10" font-weight="700">${p.item.pct}%</text>`;
+                        line += `<text x="${p.x}" y="${h-15}" text-anchor="middle" fill="currentColor" opacity=".7" font-size="10">Q${i+1}</text>`;
+                    });
+                } else {
+                    line += `<text x="220" y="105" text-anchor="middle" fill="currentColor" font-size="13">Complete more quizzes to see your trend.</text>`;
+                }
+                line += `</svg>`;
+                document.getElementById('progressTrendChart').innerHTML = line;
+                document.getElementById('progressTrendNote').textContent = recent.length < 2 ? 'Complete another quiz to start comparing scores.' : `Showing your latest ${recent.length} quiz results. History is saved in the database for this browser profile.`;
+            }
+
+            retakeQuiz() {
+                this.startQuiz(this.selectedCategory);
+            }
+
+            renderStats() {
+                const history = this.history || [];
+                document.getElementById('statTotalQuizzes').textContent = history.length;
+
+                if (history.length > 0) {
+                    const avg = Math.round(history.reduce((a, b) => a + b.pct, 0) / history.length);
+                    document.getElementById('statAvgAccuracy').textContent = `${avg}%`;
+                }
+
+                // Render Badges
+                const gallery = document.getElementById('achievementsGallery');
+                gallery.innerHTML = '';
+                const badgeDefs = [
+                    { name: 'First Quiz', desc: 'Completed 1 quiz', unlocked: history.length >= 1 },
+                    { name: 'Sharp Shooter', desc: 'Scored 80% or higher', unlocked: history.some(h => h.pct >= 80) },
+                    { name: 'Perfect Score', desc: 'Scored 100%', unlocked: history.some(h => h.pct === 100) },
+                    { name: 'Quiz Master', desc: 'Completed 5 quizzes', unlocked: history.length >= 5 }
+                ];
+
+                badgeDefs.forEach(b => {
+                    const card = document.createElement('div');
+                    card.className = `badge-card ${b.unlocked ? 'unlocked' : ''}`;
+                    card.innerHTML = `
+                        <h4 style="font-size:0.9rem; font-weight:700;">${b.name}</h4>
+                        <p style="font-size:0.75rem; color:var(--text-secondary);">${b.desc}</p>
+                        <span style="font-size:0.7rem; font-weight:700; color:${b.unlocked ? 'var(--accent-amber)' : 'var(--text-secondary)'}">
+                            ${b.unlocked ? 'UNLOCKED' : 'LOCKED'}
+                        </span>
+                    `;
+                    gallery.appendChild(card);
+                });
+            }
+
+            updateCreatorDropdowns() {
+                const select = document.getElementById('cCategory');
+                select.innerHTML = '';
+                const cats = [...new Set([...this.questions.map(q => q.category), ...this.customCategories])];
+                cats.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c;
+                    opt.textContent = c;
+                    select.appendChild(opt);
+                });
+            }
+
+            async saveCustomQuestion(e) {
+                e.preventDefault();
+                const q = {
+                    id: 'custom_' + Date.now(),
+                    category: document.getElementById('cCategory').value,
+                    difficulty: document.getElementById('cDifficulty').value,
+                    question: document.getElementById('cQuestion').value,
+                    options: [
+                        document.getElementById('opt0').value,
+                        document.getElementById('opt1').value,
+                        document.getElementById('opt2').value,
+                        document.getElementById('opt3').value
+                    ],
+                    correct: parseInt(document.querySelector('input[name="correctOpt"]:checked').value),
+                    explanation: document.getElementById('cExplanation').value
+                };
+
+                if (this.local) {
+                    const list = this.lsGet('qm_custom_q'); list.push(q); this.lsSet('qm_custom_q', list);
+                    await this.loadQuestions(); this.updateCreatorDropdowns(); this.renderCategories();
+                    this.showToast('Question saved in this browser!'); this.showScreen('home');
+                    return;
+                }
+                try {
+                    const response = await fetch('/api/questions', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ clientId: this.clientId, question: q })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'Could not save question');
+                    await this.loadQuestions();
+                    this.updateCreatorDropdowns();
+                    this.renderCategories();
+                    this.showToast('Question saved to the database!');
+                    this.showScreen('home');
+                } catch (error) { this.showToast(error.message); }
+            }
+
+            showToast(msg) {
+                const toast = document.getElementById('toast');
+                toast.textContent = msg;
+                toast.style.display = 'block';
+                setTimeout(() => { toast.style.display = 'none'; }, 2500);
+            }
+        }
+
+        // Initialize App Globally
+        const app = new QuizApp();
+    </script>
+</body>
+</html>
